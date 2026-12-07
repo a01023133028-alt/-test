@@ -404,6 +404,12 @@
     return s ? s.questions[s.index] : null;
   }
 
+  /* 다음 두 문제의 사진을 미리 받아 둬서 '다음 문제'를 누르면 바로 뜨게 */
+  function preloadAhead(s) {
+    const next = s.questions.slice(s.index + 1, s.index + 3).map((x) => x.weed.images[x.imageIndex]);
+    UI.preload(next);
+  }
+
   function renderQuiz() {
     const s = state.session;
     const q = current();
@@ -434,7 +440,7 @@
         <div class="photo-box ${showName ? 'short' : ''}">
           ${w.host && !sameNameChoices(q) ? `<div class="host-label">기주: <b>${esc(w.host)}</b></div>` : ''}
           <button type="button" class="photo-btn" data-action="zoom" aria-label="사진 크게 보기">
-            ${UI.img(w.images[q.imageIndex], 'quiz-photo', '문제 사진', 'loading="eager"')}
+            ${UI.img(w.images[q.imageIndex], 'quiz-photo', '문제 사진', 'loading="eager" fetchpriority="high"')}
             <span class="zoom-hint">🔍 탭하면 확대</span>
           </button>
           <div class="photo-tools">
@@ -457,6 +463,13 @@
               : `<button type="button" class="btn btn-primary btn-block btn-lg" data-action="reveal">👀 보기 열기${finePointer ? ' <small>(Enter)</small>' : ''}</button>`)
             : `<button type="button" class="btn btn-primary btn-block btn-lg" data-action="submit" ${canSubmit(q) ? '' : 'disabled'}>확인</button>`}
       </div>`;
+
+    // 지금 사진을 먼저 받고, 다 받은 뒤에 다음 문제 사진을 미리 받음 (서로 대역폭을 나눠 쓰지 않게)
+    const photoEl = $('.quiz-photo', screen('quiz'));
+    if (photoEl && !photoEl.complete) {
+      photoEl.addEventListener('load', () => preloadAhead(s), { once: true });
+      photoEl.addEventListener('error', () => preloadAhead(s), { once: true });
+    } else preloadAhead(s);
 
     const input = $('#nameInput');
     if (input && !q.answered && finePointer) input.focus();
