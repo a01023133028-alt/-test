@@ -404,10 +404,14 @@
     return s ? s.questions[s.index] : null;
   }
 
-  /* 다음 두 문제의 사진을 미리 받아 둬서 '다음 문제'를 누르면 바로 뜨게 */
+  /* 곧 볼 사진을 미리 받아 둠: ① 지금 문제의 '다른 사진 보기' 다음 사진 ② 다음 두 문제 사진
+     ③ 지금 문제의 나머지 사진. '다른 사진 보기'나 '다음 문제'를 누르면 바로 뜨게 */
   function preloadAhead(s) {
+    const q = current();
+    const imgs = q.weed.images;
+    const others = imgs.map((_, k) => imgs[(q.imageIndex + 1 + k) % imgs.length]).slice(0, -1);
     const next = s.questions.slice(s.index + 1, s.index + 3).map((x) => x.weed.images[x.imageIndex]);
-    UI.preload(next);
+    UI.preload([...others.slice(0, 1), ...next, ...others.slice(1)]);
   }
 
   function renderQuiz() {
