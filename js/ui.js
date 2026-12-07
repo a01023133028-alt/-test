@@ -30,7 +30,21 @@ const UI = (() => {
   /* 사진 (불러오기 실패 시 아래 error 리스너가 자리표시로 바꿈) */
   function img(src, cls = '', alt = `${Subject.noun} 사진`, extra = '') {
     if (!src) return `<div class="img-missing ${cls}">사진 없음</div>`;
-    return `<img class="wimg ${cls}" src="${esc(src)}" alt="${esc(alt)}" loading="lazy" ${extra}>`;
+    // 같은 속성이 두 번 있으면 앞의 것이 쓰이므로, extra에 loading이 있으면 기본 lazy를 넣지 않음
+    const lazy = /\bloading=/.test(extra) ? '' : 'loading="lazy"';
+    return `<img class="wimg ${cls}" src="${esc(src)}" alt="${esc(alt)}" ${lazy} ${extra}>`;
+  }
+
+  /* 곧 볼 사진을 미리 받아 둠 (같은 주소면 브라우저 캐시에서 바로 뜸) */
+  const preloaded = new Set();
+  function preload(srcs) {
+    srcs.filter(Boolean).forEach((src) => {
+      if (preloaded.has(src)) return;
+      preloaded.add(src);
+      const i = new Image();
+      i.decoding = 'async';
+      i.src = src;
+    });
   }
 
   /* 그 잡초의 모든 사진 썸네일 (탭하면 확대) */
@@ -182,6 +196,7 @@ const UI = (() => {
     classClass,
     tags,
     img,
+    preload,
     thumbs,
     openLightbox,
     closeLightbox,
