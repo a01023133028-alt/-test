@@ -35,16 +35,35 @@ const UI = (() => {
     return `<img class="wimg ${cls}" src="${esc(src)}" alt="${esc(alt)}" ${lazy} ${extra}>`;
   }
 
-  /* 곧 볼 사진을 미리 받아 둠 (같은 주소면 브라우저 캐시에서 바로 뜸) */
+  /* 곧 볼 사진을 미리 받아 둠 (같은 주소면 브라우저 캐시에서 바로 뜸).
+     앞에 있는 사진부터 한 장씩 받아서, 먼저 볼 사진이 대역폭을 나눠 쓰지 않게 함 */
   const preloaded = new Set();
+  const queue = [];
+  let busy = false;
   function preload(srcs) {
-    srcs.filter(Boolean).forEach((src) => {
-      if (preloaded.has(src)) return;
-      preloaded.add(src);
-      const i = new Image();
-      i.decoding = 'async';
-      i.src = src;
-    });
+    // 새로 요청한 목록을 줄 맨 앞으로 (지금 문제와 가까운 사진이 먼저)
+    const fresh = srcs.filter((src) => src && !preloaded.has(src));
+    for (let k = fresh.length - 1; k >= 0; k--) {
+      const at = queue.indexOf(fresh[k]);
+      if (at >= 0) queue.splice(at, 1);
+      queue.unshift(fresh[k]);
+    }
+    pump();
+  }
+  function pump() {
+    if (busy || !queue.length) return;
+    const src = queue.shift();
+    if (preloaded.has(src)) return pump();
+    busy = true;
+    preloaded.add(src);
+    const i = new Image();
+    const done = () => {
+      busy = false;
+      pump();
+    };
+    i.onload = done;
+    i.onerror = done;
+    i.src = src;
   }
 
   /* 그 잡초의 모든 사진 썸네일 (탭하면 확대) */
